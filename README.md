@@ -48,15 +48,16 @@ use copy Public repo ( https://github.com/vivov9powertrain-rgb/Prosolar-v2.git )
 3. [Multi-Provider Engine & Model Cascades](#multi-provider-engine--model-cascades)
 4. [Audio-Only YouTube Understanding (Gemini)](#audio-only-youtube-understanding-gemini)
 5. [Unified Thinking & Reasoning Engine](#unified-thinking--reasoning-engine)
-6. [Interactive Markdown, KaTeX & Code Execution](#interactive-markdown-katex--code-execution)
-7. [Multimodal Files & 25 MB Upload Pipeline](#multimodal-files--25-mb-upload-pipeline)
-8. [Web Search (Exa AI MCP & Tavily) & Native Gemini URL Context](#web-search-exa-ai-mcp--tavily--native-gemini-url-context)
-9. [Long-Stream Resilience & Overlap Resume Protocol](#long-stream-resilience--overlap-resume-protocol)
-10. [Text-to-Speech (Web Speech API)](#text-to-speech-web-speech-api)
-11. [Client-Side State & Storage Schema](#client-side-state--storage-schema)
-12. [Backend API Reference](#backend-api-reference)
-13. [Getting Started & Local Development](#getting-started--local-development)
-14. [Deployment](#deployment)
+6. [Interactive Canvas (HTML, SVG, React & Three.js Sandbox)](#interactive-canvas-html-svg-react--threejs-sandbox)
+7. [Interactive Markdown, KaTeX & Code Execution](#interactive-markdown-katex--code-execution)
+8. [Multimodal Files & 25 MB Upload Pipeline](#multimodal-files--25-mb-upload-pipeline)
+9. [Web Search (Exa AI MCP & Tavily) & Native Gemini URL Context](#web-search-exa-ai-mcp--tavily--native-gemini-url-context)
+10. [Long-Stream Resilience & Live Response Telemetry](#long-stream-resilience--live-response-telemetry)
+11. [Text-to-Speech (Web Speech API)](#text-to-speech-web-speech-api)
+12. [Client-Side State & Storage Schema](#client-side-state--storage-schema)
+13. [Backend API Reference](#backend-api-reference)
+14. [Getting Started & Local Development](#getting-started--local-development)
+15. [Deployment](#deployment)
 
 ---
 
@@ -66,15 +67,15 @@ use copy Public repo ( https://github.com/vivov9powertrain-rgb/Prosolar-v2.git )
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        Client Browser (React 19)                       │
 │  - 100% LocalStorage State (Keys, Cascades, History, Appearance)       │
-│  - Marked + KaTeX + OneCompiler Runner Modal + Audio Synthesizer       │
-│  - Overlapping SSE Consumer with Auto-Reconnection & Sequence Tracking │
+│  - Split-Screen Sandboxed Canvas + Marked + KaTeX + OneCompiler Modal  │
+│  - Overlapping SSE Consumer, Live Telemetry & Web Speech Synthesizer   │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
                          HTTP / SSE / Multipart
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                  Stateless Express Proxy (server.ts)                   │
-│  - prosolar Cookie Gate (prosolar_key HttpOnly authentication)           │
+│  - prosolar Cookie Gate (prosolar_key HttpOnly authentication)         │
 │  - Text-Only Catalog Filtering & Dynamic Capability Inspection         │
 │  - Self-Healing Parameter Retries & Instant Error-Based Failover       │
 │  - Long-Lived Stream Job Registry & Seamless Handoff at 250s           │
@@ -116,7 +117,7 @@ Prosolar includes an integrated **Password Gate** at the network middleware laye
 | **OpenRouter** | `https://openrouter.ai/api/v1` | OpenAI Compatible | Public catalog browsing without an API key, Cloudflare AI PDF parsing plugin, extensive open-source reasoning models |
 | **NVIDIA NIM** | `https://integrate.api.nvidia.com/v1` | OpenAI Compatible | Public catalog discovery, high-throughput enterprise inference, adaptive `chat_template_kwargs` / `reasoning_effort` |
 | **Z.AI** | `https://api.z.ai/api/paas/v4` | OpenAI Compatible | High-performance GLM models with custom thinking configurations |
-| **Custom #1 & #2** | User-defined HTTPS URL | OpenAI Compatible | Fully configurable slots for self-hosted gateways (e.g., vLLM, Ollama, LM Studio, LiteLLM) or services like Arena (`https://api.arena.ai/v1`) |
+| **Custom #1 & #2** | User-defined HTTP/HTTPS URL | OpenAI Compatible | Configurable slots for local or remote OpenAI-compatible gateways (e.g. Ollama `http://localhost:11434/v1`, LM Studio, vLLM, LiteLLM, or Arena `https://api.arena.ai/v1`); optional Bearer API key for local endpoints and cloud-metadata host blocking |
 
 ### Drag-Reorderable Cascades
 
@@ -182,6 +183,18 @@ When a model successfully responds after a parameter adjustment (such as down-st
 
 ---
 
+## Interactive Canvas (HTML, SVG, React & Three.js Sandbox)
+
+Prosolar includes a Claude Artifacts / Gemini Canvas-style split-screen preview (`CanvasPanel.tsx`) for live 3D scenes, visualizations, and interactive web UIs:
+
+- **Composer Canvas Mode Toggle**: Enabling **Canvas: ON** appends specialized Three.js (`three@0.170.0`) and standalone HTML instructions (procedural `<canvas>` textures, `RoomEnvironment` PBR reflections, `ACESFilmicToneMapping`, subtle `UnrealBloomPass`, pivot-based kinematics, and compact collapsible HUDs) to the system prompt.
+- **Auto-Open & Per-Block Launch**: Automatically opens in split-screen when **Canvas Mode** is enabled and a generated `html`, `svg`, `jsx`, or `tsx` artifact (`> 120` chars) completes streaming, or on demand via the **Canvas** button on any compatible code block.
+- **Strict Sandbox Isolation**: Executes previews in a sandboxed `<iframe>` **without `allow-same-origin`**, ensuring AI-generated scripts can never access `localStorage` API keys or parent application state.
+- **React/TSX + Three.js Import Maps**: Compiles `jsx`/`tsx` blocks client-side via `@babel/standalone` with Tailwind CSS, `react@18.3.1`, `three@0.170.0`, and `lucide-react` mapped automatically.
+- **Live Editing & "Fix with AI"**: Switch between **Preview** and **Code** views, refresh or fullscreen the preview, download the standalone source, and catch runtime errors, unhandled rejections, or `console.error` calls with a one-click **Fix with AI** action.
+
+---
+
 ## Interactive Markdown, KaTeX & Code Execution
 
 Rendered via `MarkdownRenderer.tsx` with high performance and zero external web fonts:
@@ -203,7 +216,8 @@ Every rendered code block features a dedicated header toolbar:
    - Maps over 35 language identifiers (`python`, `typescript`, `tsx`, `javascript`, `jsx`, `html`, `css`, `sql`, `bash`, `rust`, `go`, `cpp`, `dockerfile`, etc.) to accurate file extensions.
    - Uses mobile-safe `Blob` downloads with automatic object URL revocation.
    - Provides temporary `Saved` checkmark feedback.
-3. **On-Demand Code Execution (OneCompiler Embed)**:
+3. **Interactive Canvas & On-Demand Code Execution (OneCompiler Embed)**:
+   - `html`, `svg`, `jsx`, and `tsx` blocks include a **Canvas** button to launch directly in Prosolar's split-screen sandboxed preview.
    - Available on 25+ runnable languages (`python`, `javascript`/`nodejs`, `typescript`, `react`, `html`, `c`, `cpp`, `java`, `csharp`, `go`, `rust`, `php`, `ruby`, `kotlin`, `swift`, `dart`, `bash`, `sqlite`, `mysql`, `postgresql`, `r`, `lua`, `perl`, `scala`, `haskell`, `elixir`, `julia`, `zig`).
    - Automatically differentiates browser JavaScript from Node.js (detects `require`, `module.exports`, `process.`, `'fs'`).
    - **Lazy-Mounted Modal**: Loads zero iframe resources until clicked, completely freeing system memory when closed.
@@ -286,7 +300,7 @@ When interacting with Gemini models:
 
 ---
 
-## Long-Stream Resilience & Overlap Resume Protocol
+## Long-Stream Resilience & Live Response Telemetry
 
 To prevent Cloud Run, reverse proxy, or mobile network disconnects from severing long-running reasoning sessions, Prosolar implements an **Overlapping SSE Resumption Protocol**:
 
@@ -308,143 +322,9 @@ Leg 2 (250s - 500s)                                    ════════�
 - **True Instant Abort**:
   - Pressing the **Stop** button triggers `POST /api/chat/abort`, immediately aborting the upstream HTTP connection via `AbortController` to prevent unnecessary token consumption.
 
----
+### Live & Persisted Telemetry Bar
 
-## Text-to-Speech (Web Speech API)
+Every assistant response displays a compact telemetry row (live-ticking at `100ms` during streaming and persisted to `localStorage` on completion or stop):
 
-Prosolar includes an in-browser voice reader designed for technical content:
-
-- **Audio Sanitization (`speechSanitizer.ts`)**: Cleans LaTeX mathematical equations, markdown table formatting, code fences, and symbols into natural, readable English prose.
-- **Sentence Chunking**: Splits responses into natural conversational phrases to prevent browser audio buffer timeouts on long answers.
-- **Interactive Controls**: Per-message Play, Pause, Resume, and Stop controls with real-time audio progress indicators.
-
----
-
-## Client-Side State & Storage Schema
-
-All application state is saved under organized keys in browser `localStorage`:
-
-| Storage Key | Data Structure | Purpose |
-| :--- | :--- | :--- |
-| `prosolar_api_keys` | `Record<ProviderId | 'tavily' | 'exa', string>` | Stored API credentials for providers, Tavily, and optional Exa key. |
-| `prosolar_custom_providers`| `Record<'custom1' \| 'custom2', CustomProviderSlot>` | Custom OpenAI-compatible endpoints and credentials. |
-| `prosolar_cascades` | `Record<ProviderId, string[]>` | Ordered fallback model arrays for each provider. |
-| `prosolar_thinking_levels`| `Record<ProviderId, Mode>` | Reasoning depth preferences (`default`, `high`, etc.). |
-| `prosolar_capabilities` | `Record<ProviderId, Record<string, ModelCapability>>` | Cached provider metadata and runtime-learned capabilities. |
-| `prosolar_system_prompt` | `string` | Global system instructions applied across conversations. |
-| `prosolar_ui_settings` | `UiSettings` | Theme settings, text scale, max tokens, history depth, active `searchEngine`, Tavily & Exa configs. |
-| `prosolar_chat_history` | `ChatSession[]` (Max 10) | Recent chat sessions, message histories, and source citations. |
-| `prosolar_active_chat_id` | `string` | ID of the currently selected conversation. |
-
----
-
-## Backend API Reference
-
-### Proxy & Chat Endpoints
-
-- `GET /api/health`
-  Returns server status, stateless configuration, and timeout limits.
-- `POST /api/unlock`
-  Validates instance access password and issues the `prosolar_key` session cookie.
-- `POST /api/models`
-  Queries provider catalogs, applies text-only filtering, and extracts capability metadata.
-- `POST /api/chat/stream`
-  Executes cascade streaming completions over SSE. Accepts either `application/json` or `multipart/form-data`.
-- `GET /api/chat/resume`
-  Resumes an in-flight streaming job after a network handoff without token loss.
-- `POST /api/chat/abort`
-  Cancels upstream model generation for a specific `requestId`.
-- `POST /api/upload`
-  Parses binary files up to 25 MB into base64 payload attachments.
-- `POST /api/search`
-  Stateless proxy executing Tavily web searches with domain filtering and token character budgeting.
-- `POST /api/search/exa`
-  Stateless MCP client proxy executing Exa AI MCP web searches via `web_search_exa` with IPv4 routing and token character budgeting.
-
-### Server-Sent Event (SSE) Protocol
-
-| Event | Payload | Description |
-| :--- | :--- | :--- |
-| `model_init` | `{ model: string }` | Identifies the active model chosen from the cascade. |
-| `thinking` | `{}` | Emitted when reasoning/thought generation begins. |
-| `thought` | `{ text: string }` | Incremental reasoning stream delta. |
-| `chunk` | `{ text: string }` | Incremental assistant response delta. |
-| `fallback_notice`| `{ failedModel: string, nextModel: string, reason: string }` | Notifies that a model failed and execution transitioned to the next fallback. |
-| `learned_capability` | `{ model: string, capability: ModelCapability }` | Emits newly discovered parameter adaptations. |
-| `model_meta` | `{ model: string, appliedSummary: string, retried: boolean }` | Summarizes applied thinking and retry metrics. |
-| `handoff` | `{ jobId: string, afterSeq: number }` | Signals client to initiate an overlapping connection before connection closure. |
-| `done` | `{ modelUsed: string }` | Confirms full completion of the response stream. |
-| `error` | `{ error: string }` | Emitted when all models in the cascade fail. |
-
----
-
-## Getting Started & Local Development
-
-### Prerequisites
-
-- **Node.js**: Version 20.x or 22.x (recommended)
-- **Package Manager**: `npm`
-
-### Installation
-
-```bash
-git clone <repository-url>
-cd prosolar
-npm install
-```
-
-### Environment Configuration (Optional)
-
-Create a `.env` file in the root directory for optional defaults:
-
-```env
-# Optional fallback Gemini API key
-GEMINI_API_KEY="your-gemini-key"
-
-# Optional public application URL (used for OpenRouter HTTP-Referer headers)
-APP_URL="https://your-domain.com"
-
-# Optional custom handoff timings for Cloud Run proxies (defaults: 250000 and 280000)
-HANDOFF_LEG_MS=250000
-LEG_HARD_CAP_MS=280000
-```
-
-*Note: All API keys and settings can be entered directly in the browser UI via Settings and stored in `localStorage`.*
-
-### Development Server
-
-Starts the Vite development server with Express backend middleware on port 3000:
-
-```bash
-npm run dev
-```
-
-### Code Validation & Production Build
-
-```bash
-# Typecheck application without emitting files
-npm run lint
-
-# Compile client bundle and build assets
-npm run build
-```
-
----
-
-## Deployment
-
-### Production Execution
-
-To run the production build using the compiled assets and Express server:
-
-```bash
-npm run build
-npm start
-```
-
-### Container & Cloud Run Deployment
-
-Prosolar is optimized for containerized environments (such as Google Cloud Run, AWS App Runner, or Docker):
-- The Express server serves both the API endpoints and pre-compiled client assets in `dist/`.
-- The connection handoff protocol automatically accommodates Cloud Run's 300-second maximum request timeout.
-- The password gate prevents unauthorized public traffic from consuming your upstream API quotas.
+- **TTFS (Time to First Stream)**: Measured from when `/api/chat/stream` starts (after any pre-search step) until the first `thought` or `chunk` event arrives, resetting automatically if a cascade fallback switches models.
+- **Tokens In vs. Out**: Displays live `~chars/4` estimates while streaming and snaps to exact provider-reported counts on completion (`usageMetadata` on Gemini and `stream_options: { include_usage: true }` on OpenAI-compatible streams, with automatic self-healing if an endpoint rejects `stream_options`). Retains a `~` prefix only when a provider omits `usage` or generation
