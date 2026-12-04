@@ -27,7 +27,7 @@ import {
 dotenv.config();
 
 const INITIAL_TIMEOUT_MS = 600_000; // 10 min before first token
-const ACTIVE_TIMEOUT_MS = 1_200_000; // 20 min once streaming starts
+const ACTIVE_TIMEOUT_MS = 1_800_000; // 30 min once streaming starts
 const HANDOFF_LEG_MS =
   Number(process.env.HANDOFF_LEG_MS) > 0 ? Number(process.env.HANDOFF_LEG_MS) : 250_000; // Hand off 50s before Cloud Run's 300s cap
 const LEG_HARD_CAP_MS =
@@ -78,36 +78,6 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '30mb' }));
 app.use(express.urlencoded({ limit: '30mb', extended: true }));
-
-// ============================================================================
-// 🔒 SOLARA PASSWORD GATE
-// Visitors without the cookie get a tiny password page; correct password
-// sets a 7-day HttpOnly cookie; /api/* without it gets 401 JSON.
-// Change PW to rotate the password (change KEY too). No client code changes.
-// ============================================================================
-const PW = 'password';
-const KEY = 'solara-9f4c2e77ab13'; // random cookie value, moves with PW
-
-app.use((req, res, next) => {
-  if (req.path === '/api/unlock' && req.method === 'POST') {
-    const pw = String((req.body as any || {}).password || '').trim();
-    if (pw === PW) {
-      const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
-      const isHttps = req.secure || forwardedProto.includes('https');
-      const cookieAttrs = isHttps
-        ? 'Path=/; Max-Age=604800; HttpOnly; SameSite=None; Secure; Partitioned'
-        : 'Path=/; Max-Age=604800; HttpOnly; SameSite=Lax';
-      res.setHeader('Set-Cookie', `solara_key=${KEY}; ${cookieAttrs}`);
-      return res.json({ ok: true });
-    }
-    return res.status(401).json({ ok: false });
-  }
-  if (String(req.headers.cookie || '').includes('solara_key=' + KEY)) return next();
-  if (req.path.startsWith('/api')) return res.status(401).json({ requiresPassword: true });
-  res.status(401).type('html').send(
-    '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Solara</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:#09090b;color:#e4e4e7;font-family:system-ui,sans-serif}div{padding:24px;border:1px solid #27272a;border-radius:14px;background:#18181b;width:min(90vw,340px)}input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3f3f46;background:#09090b;color:#fff;font-size:15px}button{margin-top:10px;width:100%;padding:10px;border:0;border-radius:8px;background:#0891b2;color:#fff;font-size:14px;cursor:pointer}p{font-size:12px;color:#71717a}a{color:#22d3ee}</style></head><body><div><b>🔒 password is password</b><p>Enter the access password to continue</p><input id="p" type="password" placeholder="password" autofocus><button type="button" onclick="k()">Enter</button><p id="e"></p></div><script>async function k(){var e=document.getElementById("e"),p=document.getElementById("p");e.textContent="";var r=await fetch("/api/unlock",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({password:p.value})});if(!r.ok){e.textContent="Wrong password";return}var h=await fetch("/api/health",{credentials:"same-origin",cache:"no-store"});if(h.ok){location.reload()}else{e.innerHTML="Browser blocked cookies in this embedded preview. <a href=\\""+location.href+"\\" target=\\"_blank\\" rel=\\"noopener noreferrer\\">Open Solara in a new tab</a> to unlock."}}document.getElementById("p").onkeydown=function(x){if(x.key==="Enter")k()}</script></body></html>'
-  );
-});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -580,7 +550,7 @@ function promoteJobTimeout(job: StreamJob): void {
   }
   const remaining = Math.max(1000, ACTIVE_TIMEOUT_MS - (Date.now() - job.startedAt));
   job.jobTimeoutTimer = setTimeout(() => {
-    failJobOnTimeout(job, 'Upstream model timed out after 20 minutes.');
+    failJobOnTimeout(job, 'Upstream model timed out after 30 minutes.');
   }, remaining);
 }
 
@@ -2645,7 +2615,7 @@ async function startServer() {
     console.log(`Solara stateless server running on http://0.0.0.0:${PORT}`);
   });
 
-  // 20-minute active stream server socket ceiling
+  // 30-minute active stream server socket ceiling
   server.requestTimeout = ACTIVE_STREAM_TIMEOUT_MS + 5_000;
   server.headersTimeout = ACTIVE_STREAM_TIMEOUT_MS + 5_000;
   server.keepAliveTimeout = 65_000;
