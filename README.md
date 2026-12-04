@@ -1,8 +1,43 @@
-# Solara — Minimalist Stateless Multi-Provider AI Chat
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+![Open Source](https://img.shields.io/badge/Open%20Source-Yes-green.svg)
 
-Solara is a production-grade, stateless, full-stack multi-provider AI chat platform engineered with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** proxy server (`server.ts`). 
+![BYOK](https://img.shields.io/badge/BYOK-Supported-purple.svg)
+![Secure](https://img.shields.io/badge/Secure-Yes-green.svg)
 
-Solara requires **zero databases, zero server-side user tracking, and zero cloud storage accounts**. All personal configurations—API keys, custom endpoints, drag-and-drop model cascades, learned model reasoning capabilities, system prompts, theme styles, and session histories—are stored strictly within your browser's `localStorage`.
+![Storage](https://img.shields.io/badge/Storage-Local-orange.svg)
+![Deployed](https://img.shields.io/badge/Render-Deployed-blue.svg)   
+
+# Prosolar-v2 — Minimalist Stateless Multi-Provider AI Chat
+<img width="816" height="1056" alt="Solara — Multi-Provider AI Chat" src="https://github.com/user-attachments/assets/fd4b0080-ec44-42c6-94bf-deea5d9b7bd3" />
+<img width="1857" height="955" alt="IMG_20261127_192252_500_2391255795762900878" src="https://github.com/user-attachments/assets/479d3e03-9fcb-4aa1-b8be-35c4aed868e9" />
+
+try for yourself at (https://prosolar-v2.onrender.com/) 
+
+note :its byok so u need ur own api keys , get a free one 
+
+refer to (https://free-llm.com/free-api)
+
+prosolar is a stateless, full-stack multi-provider AI chat platform engineered with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and an **Express** proxy server (`server.ts`). 
+
+Prosolar requires **zero databases, zero server-side user tracking, and zero cloud storage accounts**. All personal configurations—API keys, custom endpoints, drag-and-drop model cascades, learned model reasoning capabilities, system prompts, theme styles, and session histories—are stored strictly within your browser's `localStorage`. (code is right here to check ✔️. 
+
+the current password is "password" 
+
+host it yourself on render.com  ( choose webservice) 
+
+use copy Public repo ( https://github.com/vivov9powertrain-rgb/Prosolar-v2.git )
+
+ npm install --legacy-peer-deps && npm run build
+ 
+ npm run start
+ 
+ NODE_ENV = production
+
+<img width="1857" height="955" alt="IMG_20261127_192413_766_6555871900740437391" src="https://github.com/user-attachments/assets/1519b148-4fea-404e-a9b5-ad181922ffe6" />
+<img width="1857" height="955" alt="IMG_20261127_192558_625_4314468277565324676" src="https://github.com/user-attachments/assets/d0134de8-e920-4960-8709-67b73eedff54" />
+<img width="1857" height="955" alt="IMG_20261127_192344_377_1188265854381900770" src="https://github.com/user-attachments/assets/26d3bb09-cecf-4447-a2e4-3d48bb77479f" />
+<img width="1857" height="955" alt="IMG_20261127_192704_466_603351729919068773" src="https://github.com/user-attachments/assets/6eb86051-2a83-4357-9af1-e193ba6e3f8b" />
+<img width="1857" height="955" alt="IMG_20261127_192736_726_125349621984739548" src="https://github.com/user-attachments/assets/c17dd58e-b0e7-483a-acca-572fa1671660" />
 
 ---
 
@@ -40,7 +75,7 @@ Solara requires **zero databases, zero server-side user tracking, and zero cloud
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                  Stateless Express Proxy (server.ts)                   │
-│  - Solara Cookie Gate (solara_key HttpOnly authentication)             │
+│  - prosolar Cookie Gate (prosolar_key HttpOnly authentication)         │
 │  - Text-Only Catalog Filtering & Dynamic Capability Inspection         │
 │  - Self-Healing Parameter Retries & Instant Error-Based Failover       │
 │  - Long-Lived Stream Job Registry & Seamless Handoff at 250s           │
@@ -62,9 +97,9 @@ Solara requires **zero databases, zero server-side user tracking, and zero cloud
 
 ## Security & Access Control (Password Gate)
 
-Solara includes an integrated **Password Gate** at the network middleware layer to safeguard instances deployed to public URLs or container runtimes:
+Prosolar includes an integrated **Password Gate** at the network middleware layer to safeguard instances deployed to public URLs or container runtimes:
 
-- **Cookie-Based Session**: Successful authentication injects a secure, 7-day `solara_key` `HttpOnly` cookie with `SameSite=None; Secure; Partitioned` attributes (on HTTPS) or `SameSite=Lax` (on HTTP).
+- **Cookie-Based Session**: Successful authentication injects a secure, 7-day `prosolar_key` `HttpOnly` cookie with `SameSite=None; Secure; Partitioned` attributes (on HTTPS) or `SameSite=Lax` (on HTTP).
 - **API Guarding**: Any `/api/*` request without a valid cookie instantly returns HTTP `401 Unauthorized` with `{ "requiresPassword": true }`.
 - **Minimal Standalone Unlock UI**: Visitors without the cookie receive an inlined, lightweight authentication prompt with zero external asset dependencies.
 - **Password Rotation**: Configurable directly in `server.ts` (`PW` and matching `KEY`).
@@ -94,23 +129,23 @@ Each provider features an independent model cascade managed in `CascadeEditor.ts
 
 ### Strict Two-Tier Error Triage & Failover
 
-When Solara executes a prompt, it applies intelligent error categorization:
+When Prosolar executes a prompt, it applies intelligent error categorization:
 
 1. **Immediate Failover (Zero Retries Wasted)**:
    - Triggered on: HTTP `401` (Unauthorized), `402` (Payment Required), `403` (Forbidden), `404` (Model Not Found), `429` (Rate Limited), `5xx` (Upstream Outage), quota exhaustion, or empty completion responses.
-   - Action: Solara instantly emits a `fallback_notice` SSE event and transfers execution to the next model in the cascade with 0ms delay.
+   - Action: Prosolar instantly emits a `fallback_notice` SSE event and transfers execution to the next model in the cascade with 0ms delay.
 2. **Self-Healing In-Place Retries (HTTP 400 / 422)**:
    - Triggered on parameter rejections: unsupported `thinkingConfig`, disallowed `systemInstruction`, rejected tools, unrecognized `reasoning_effort`, or temperature conflicts.
-   - Action: Solara automatically adjusts the parameters (e.g., stripping the thinking configuration, folding the system prompt into a user message, or stepping down video layers) and retries on the **same model** before attempting cascade failover.
+   - Action: Prosolar automatically adjusts the parameters (e.g., stripping the thinking configuration, folding the system prompt into a user message, or stepping down video layers) and retries on the **same model** before attempting cascade failover.
 
 ---
 
 ## Audio-Only YouTube Understanding (Gemini)
 
-Solara includes specialized, cost-effective YouTube audio comprehension for Gemini models:
+Prosolar includes specialized, cost-effective YouTube audio comprehension for Gemini models:
 
 - **Audio Layer Isolation (`contentLayers: ['AUDIO']`)**:
-  When a YouTube URL is provided in the prompt, Solara attaches the video part using `{ fileData: { fileUri }, videoMetadata: { contentLayers: ['AUDIO'] } }`.
+  When a YouTube URL is provided in the prompt, Prosolar attaches the video part using `{ fileData: { fileUri }, videoMetadata: { contentLayers: ['AUDIO'] } }`.
 - **Token Efficiency**:
   Extracting only the audio track consumes **~19,200 tokens** for a 10-minute video, compared to **~180,000 tokens** when sampling full video frames. This allows long videos to process comfortably within Free Tier Rate Limits (TPM).
 - **Supported URL Formats**:
@@ -120,13 +155,13 @@ Solara includes specialized, cost-effective YouTube audio comprehension for Gemi
 - **Latest-Turn Only**:
   Attachments are injected strictly for the latest user message, preventing prior turns from repeatedly consuming video quotas on follow-up questions.
 - **Multi-Stage Self-Healing**:
-  If a model or region rejects the audio content layer, Solara automatically steps down through `audio` → `low_res` → `plain` → `none` before failing over.
+  If a model or region rejects the audio content layer, Prosolar automatically steps down through `audio` → `low_res` → `plain` → `none` before failing over.
 
 ---
 
 ## Unified Thinking & Reasoning Engine
 
-Solara features a unified client and server reasoning adapter (`src/lib/reasoning.ts`) supporting 9 distinct modes:
+Prosolar features a unified client and server reasoning adapter (`src/lib/reasoning.ts`) supporting 9 distinct modes:
 
 ```
 Default ──► None ──► Minimal ──► Low ──► Medium ──► High ──► XHigh ──► Max ──► On
@@ -144,13 +179,13 @@ Default ──► None ──► Minimal ──► Low ──► Medium ──�
 
 ### Runtime Capability Learning
 
-When a model successfully responds after a parameter adjustment (such as down-stepping thinking levels or folding system instructions), Solara emits a `learned_capability` SSE event. This learned behavior is stored in the browser's `model_capabilities` cache, ensuring subsequent requests execute with optimal configurations on the first attempt.
+When a model successfully responds after a parameter adjustment (such as down-stepping thinking levels or folding system instructions), Prosolar emits a `learned_capability` SSE event. This learned behavior is stored in the browser's `model_capabilities` cache, ensuring subsequent requests execute with optimal configurations on the first attempt.
 
 ---
 
 ## Interactive Canvas (HTML, SVG, React & Three.js Sandbox)
 
-Solara includes a Claude Artifacts / Gemini Canvas-style split-screen preview (`CanvasPanel.tsx`) for live 3D scenes, visualizations, and interactive web UIs:
+Prosolar includes a Claude Artifacts / Gemini Canvas-style split-screen preview (`CanvasPanel.tsx`) for live 3D scenes, visualizations, and interactive web UIs:
 
 - **Composer Canvas Mode Toggle**: Enabling **Canvas: ON** appends specialized Three.js (`three@0.170.0`) and standalone HTML instructions (procedural `<canvas>` textures, `RoomEnvironment` PBR reflections, `ACESFilmicToneMapping`, subtle `UnrealBloomPass`, pivot-based kinematics, and compact collapsible HUDs) to the system prompt.
 - **Auto-Open & Per-Block Launch**: Automatically opens in split-screen when **Canvas Mode** is enabled and a generated `html`, `svg`, `jsx`, or `tsx` artifact (`> 120` chars) completes streaming, or on demand via the **Canvas** button on any compatible code block.
@@ -182,7 +217,7 @@ Every rendered code block features a dedicated header toolbar:
    - Uses mobile-safe `Blob` downloads with automatic object URL revocation.
    - Provides temporary `Saved` checkmark feedback.
 3. **Interactive Canvas & On-Demand Code Execution (OneCompiler Embed)**:
-   - `html`, `svg`, `jsx`, and `tsx` blocks include a **Canvas** button to launch directly in Solara's split-screen sandboxed preview.
+   - `html`, `svg`, `jsx`, and `tsx` blocks include a **Canvas** button to launch directly in Prosolar's split-screen sandboxed preview.
    - Available on 25+ runnable languages (`python`, `javascript`/`nodejs`, `typescript`, `react`, `html`, `c`, `cpp`, `java`, `csharp`, `go`, `rust`, `php`, `ruby`, `kotlin`, `swift`, `dart`, `bash`, `sqlite`, `mysql`, `postgresql`, `r`, `lua`, `perl`, `scala`, `haskell`, `elixir`, `julia`, `zig`).
    - Automatically differentiates browser JavaScript from Node.js (detects `require`, `module.exports`, `process.`, `'fs'`).
    - **Lazy-Mounted Modal**: Loads zero iframe resources until clicked, completely freeing system memory when closed.
@@ -196,7 +231,7 @@ Every rendered code block features a dedicated header toolbar:
 
 ## Multimodal Files & 25 MB Upload Pipeline
 
-Solara supports comprehensive multimodal input attachments:
+Prosolar supports comprehensive multimodal input attachments:
 
 - **Generous Limits**: Upload up to 12 files per message, up to **25 MB** each.
 - **Flexible Ingestion**: Paste images from your clipboard, drag and drop files onto the chat interface, or use the file picker.
@@ -211,7 +246,7 @@ Solara supports comprehensive multimodal input attachments:
 
 ## Web Search (Exa AI MCP & Tavily) & Native Gemini URL Context
 
-Solara features a unified pre-search engine supporting two interchangeable search providers—**Exa AI MCP** and **Tavily**—with a one-click engine switcher right in the composer toolbar and zero external tool-calling loops.
+Prosolar features a unified pre-search engine supporting two interchangeable search providers—**Exa AI MCP** and **Tavily**—with a one-click engine switcher right in the composer toolbar and zero external tool-calling loops.
 
 ### Supported Search Engines
 
@@ -225,18 +260,18 @@ Solara features a unified pre-search engine supporting two interchangeable searc
 You can configure search behavior per engine to optimize latency and token costs:
 
 #### 1. "Always search (auto-fire)" (`strategy: 'always'`) — Single AI API Call
-- **How it works**: Solara takes your input prompt and immediately queries the selected search engine (**Exa AI MCP** or **Tavily**) *before* contacting the AI model.
-- **Single AI API Request**: Search results are collected, formatted into a clean grounding block (`[Web Search Results for "..." — cite inline as [1], [2] when used]`), and appended to the user message. Solara then makes **only a single request** to your AI model provider (`POST /api/chat/stream`).
+- **How it works**: Prosolar takes your input prompt and immediately queries the selected search engine (**Exa AI MCP** or **Tavily**) *before* contacting the AI model.
+- **Single AI API Request**: Search results are collected, formatted into a clean grounding block (`[Web Search Results for "..." — cite inline as [1], [2] when used]`), and appended to the user message. Prosolar then makes **only a single request** to your AI model provider (`POST /api/chat/stream`).
 - **Cost & Latency Benefit**: This completely avoids sending a preliminary "Should I search?" prompt to the LLM. There is **zero double model calling** and **zero extra LLM token usage**.
 
 #### 2. "Let the model decide" (`strategy: 'model'`) — Conditional AI Intent Check
-- **How it works**: When you submit a prompt, Solara first sends a tiny, non-streaming query-planning request to your active model (`POST /api/chat` with `thinkingLevel: 'none'`, `maxTokens: 500`) asking for strict JSON:
+- **How it works**: When you submit a prompt, Prosolar first sends a tiny, non-streaming query-planning request to your active model (`POST /api/chat` with `thinkingLevel: 'none'`, `maxTokens: 500`) asking for strict JSON:
   ```json
   {"search": false}  // OR
   {"search": true, "query": "short standalone search query"}
   ```
-- **If the model replies `{"search": false}`**: Solara skips web search completely and proceeds straight to answering the user prompt (1 model request total).
-- **If the model replies `{"search": true, "query": "..."}`**: Solara searches Exa or Tavily using the model's refined query, attaches the search excerpts, and then sends the full prompt to the model (2 model requests total).
+- **If the model replies `{"search": false}`**: Prosolar skips web search completely and proceeds straight to answering the user prompt (1 model request total).
+- **If the model replies `{"search": true, "query": "..."}`**: Prosolar searches Exa or Tavily using the model's refined query, attaches the search excerpts, and then sends the full prompt to the model (2 model requests total).
 - **Custom Instructions**: Both engines allow custom search instructions (e.g. *"Only search for recent documentation or benchmarks"*) passed to guide the model's decision.
 
 ### Configurable Max Results & Token Budgeting
@@ -253,21 +288,21 @@ Both search engines enforce user-defined limits in the **Settings > Web Search**
 ### Exa AI MCP Architecture & Cloud Compatibility
 
 - **Keyless Capability**: By default, Exa AI MCP operates keylessly through the official `web_search_exa` MCP tool. Users can optionally provide their own Exa API key in Settings if desired.
-- **IPv4 Connection Forcing**: Many cloud container environments (including Cloud Run and various hosting providers) route outbound traffic over IPv6 subnets, which Exa's keyless tier rejects with HTTP 403. Solara's Express proxy automatically routes Exa MCP connections through an `undici` `Agent({ connect: { family: 4 } })` dispatcher, guaranteeing reliable IPv4 resolution on all hosts.
+- **IPv4 Connection Forcing**: Many cloud container environments (including Cloud Run and various hosting providers) route outbound traffic over IPv6 subnets, which Exa's keyless tier rejects with HTTP 403. Prosolar's Express proxy automatically routes Exa MCP connections through an `undici` `Agent({ connect: { family: 4 } })` dispatcher, guaranteeing reliable IPv4 resolution on all hosts.
 - **One-Click Composer Switcher**: A segmented control (`Exa MCP` / `Tavily`) is positioned right next to the `Web Search` toggle in the composer bar, letting you switch between engines in a single click without opening the Settings modal.
 
 ### Native Gemini URL Context
 
 When interacting with Gemini models:
-- If a user prompt contains a public HTTP/HTTPS link, Solara automatically attaches `{ tools: [{ urlContext: {} }] }` to allow Gemini to inspect the webpage directly.
-- Private addresses (`localhost`, `127.0.0.1`, RFC 1918 subnets, `.local`, `.internal`) and YouTube URLs are automatically filtered out (YouTube is routed through Solara's audio-only multimodal pipeline instead).
-- If a model rejects the tool parameter, Solara automatically strips the tool and retries in the same execution leg.
+- If a user prompt contains a public HTTP/HTTPS link, Prosolar automatically attaches `{ tools: [{ urlContext: {} }] }` to allow Gemini to inspect the webpage directly.
+- Private addresses (`localhost`, `127.0.0.1`, RFC 1918 subnets, `.local`, `.internal`) and YouTube URLs are automatically filtered out (YouTube is routed through Prosolar's audio-only multimodal pipeline instead).
+- If a model rejects the tool parameter, Prosolar automatically strips the tool and retries in the same execution leg.
 
 ---
 
 ## Long-Stream Resilience & Live Response Telemetry
 
-To prevent Cloud Run, reverse proxy, or mobile network disconnects from severing long-running reasoning sessions, Solara implements an **Overlapping SSE Resumption Protocol**:
+To prevent Cloud Run, reverse proxy, or mobile network disconnects from severing long-running reasoning sessions, Prosolar implements an **Overlapping SSE Resumption Protocol**:
 
 ```
 Leg 1 (0s - 250s)   ═══════════════════════════════════════► [Handoff Event] ──► (Closed at 280s)
@@ -292,146 +327,4 @@ Leg 2 (250s - 500s)                                    ════════�
 Every assistant response displays a compact telemetry row (live-ticking at `100ms` during streaming and persisted to `localStorage` on completion or stop):
 
 - **TTFS (Time to First Stream)**: Measured from when `/api/chat/stream` starts (after any pre-search step) until the first `thought` or `chunk` event arrives, resetting automatically if a cascade fallback switches models.
-- **Tokens In vs. Out**: Displays live `~chars/4` estimates while streaming and snaps to exact provider-reported counts on completion (`usageMetadata` on Gemini and `stream_options: { include_usage: true }` on OpenAI-compatible streams, with automatic self-healing if an endpoint rejects `stream_options`). Retains a `~` prefix only when a provider omits `usage` or generation is stopped mid-stream, and includes a hover breakdown for `thoughtsTokens` when reported.
-- **Time Taken**: Live elapsed timer frozen when generation finishes or is aborted.
-
----
-
-## Text-to-Speech (Web Speech API)
-
-Solara includes an in-browser voice reader designed for technical content:
-
-- **Audio Sanitization (`speechSanitizer.ts`)**: Cleans LaTeX mathematical equations, markdown table formatting, code fences, and symbols into natural, readable English prose.
-- **Sentence Chunking**: Splits responses into natural conversational phrases to prevent browser audio buffer timeouts on long answers.
-- **Interactive Controls**: Per-message Play, Pause, Resume, and Stop controls with real-time audio progress indicators.
-
----
-
-## Client-Side State & Storage Schema
-
-All application state is saved under organized keys in browser `localStorage`:
-
-| Storage Key | Data Structure | Purpose |
-| :--- | :--- | :--- |
-| `solara_api_keys` | `Record<ProviderId | 'tavily' | 'exa', string>` | Stored API credentials for providers, Tavily, and optional Exa key. |
-| `solara_custom_providers`| `Record<'custom1' \| 'custom2', CustomProviderSlot>` | Custom OpenAI-compatible endpoints and credentials. |
-| `solara_cascades` | `Record<ProviderId, string[]>` | Ordered fallback model arrays for each provider. |
-| `solara_thinking_levels`| `Record<ProviderId, Mode>` | Reasoning depth preferences (`default`, `high`, etc.). |
-| `solara_capabilities` | `Record<ProviderId, Record<string, ModelCapability>>` | Cached provider metadata and runtime-learned capabilities. |
-| `solara_system_prompt` | `string` | Global system instructions applied across conversations. |
-| `solara_ui_settings` | `UiSettings` | Theme settings, text scale, max tokens, history depth, `canvasMode`, active `searchEngine`, Tavily & Exa configs. |
-| `solara_chat_history` | `ChatSession[]` (Max 10) | Recent chat sessions, message histories, source citations, and response telemetry (`ttfsMs`, `elapsedMs`, token usage). |
-| `solara_active_chat_id` | `string` | ID of the currently selected conversation. |
-
----
-
-## Backend API Reference
-
-### Proxy & Chat Endpoints
-
-- `GET /api/health`
-  Returns server status, stateless configuration, and timeout limits.
-- `POST /api/unlock`
-  Validates instance access password and issues the `solara_key` session cookie.
-- `POST /api/models`
-  Queries provider catalogs, applies text-only filtering, and extracts capability metadata.
-- `POST /api/chat/stream`
-  Executes cascade streaming completions over SSE. Accepts either `application/json` or `multipart/form-data`.
-- `GET /api/chat/resume`
-  Resumes an in-flight streaming job after a network handoff without token loss.
-- `POST /api/chat/abort`
-  Cancels upstream model generation for a specific `requestId`.
-- `POST /api/upload`
-  Parses binary files up to 25 MB into base64 payload attachments.
-- `POST /api/search`
-  Stateless proxy executing Tavily web searches with domain filtering and token character budgeting.
-- `POST /api/search/exa`
-  Stateless MCP client proxy executing Exa AI MCP web searches via `web_search_exa` with IPv4 routing and token character budgeting.
-
-### Server-Sent Event (SSE) Protocol
-
-| Event | Payload | Description |
-| :--- | :--- | :--- |
-| `model_init` | `{ model: string }` | Identifies the active model chosen from the cascade. |
-| `thinking` | `{}` | Emitted when reasoning/thought generation begins. |
-| `thought` | `{ text: string }` | Incremental reasoning stream delta. |
-| `chunk` | `{ text: string }` | Incremental assistant response delta. |
-| `fallback_notice`| `{ failedModel: string, nextModel: string, reason: string }` | Notifies that a model failed and execution transitioned to the next fallback. |
-| `learned_capability` | `{ model: string, capability: ModelCapability }` | Emits newly discovered parameter adaptations. |
-| `model_meta` | `{ model: string, appliedSummary: string, retried: boolean }` | Summarizes applied thinking and retry metrics. |
-| `handoff` | `{ jobId: string, afterSeq: number }` | Signals client to initiate an overlapping connection before connection closure. |
-| `done` | `{ modelUsed: string, usage?: { inputTokens?: number, outputTokens?: number, thoughtsTokens?: number } }` | Confirms completion of the response stream and reports provider token usage when available. |
-| `error` | `{ error: string }` | Emitted when all models in the cascade fail. |
-
----
-
-## Getting Started & Local Development
-
-### Prerequisites
-
-- **Node.js**: Version 20.x or 22.x (recommended)
-- **Package Manager**: `npm`
-
-### Installation
-
-```bash
-git clone <repository-url>
-cd solara
-npm install
-```
-
-### Environment Configuration (Optional)
-
-Create a `.env` file in the root directory for optional defaults:
-
-```env
-# Optional fallback Gemini API key
-GEMINI_API_KEY="your-gemini-key"
-
-# Optional public application URL (used for OpenRouter HTTP-Referer headers)
-APP_URL="https://your-domain.com"
-
-# Optional custom handoff timings for Cloud Run proxies (defaults: 250000 and 280000)
-HANDOFF_LEG_MS=250000
-LEG_HARD_CAP_MS=280000
-```
-
-*Note: All API keys and settings can be entered directly in the browser UI via Settings and stored in `localStorage`.*
-
-### Development Server
-
-Starts the Vite development server with Express backend middleware on port 3000:
-
-```bash
-npm run dev
-```
-
-### Code Validation & Production Build
-
-```bash
-# Typecheck application without emitting files
-npm run lint
-
-# Compile client bundle and build assets
-npm run build
-```
-
----
-
-## Deployment
-
-### Production Execution
-
-To run the production build using the compiled assets and Express server:
-
-```bash
-npm run build
-npm start
-```
-
-### Container & Cloud Run Deployment
-
-Solara is optimized for containerized environments (such as Google Cloud Run, AWS App Runner, or Docker):
-- The Express server serves both the API endpoints and pre-compiled client assets in `dist/`.
-- The connection handoff protocol automatically accommodates Cloud Run's 300-second maximum request timeout.
-- The password gate prevents unauthorized public traffic from consuming your upstream API quotas.
+- **Tokens In vs. Out**: Displays live `~chars/4` estimates while streaming and snaps to exact provider-reported counts on completion (`usageMetadata` on Gemini and `stream_options: { include_usage: true }` on OpenAI-compatible streams, with automatic self-healing if an endpoint rejects `stream_options`). Retains a `~` prefix only when a provider omits `usage` or generation
