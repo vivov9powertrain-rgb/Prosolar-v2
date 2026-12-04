@@ -270,7 +270,7 @@ export const ConnectionSettingsModal: React.FC<ConnectionSettingsModalProps> = (
           {tab === 'custom' && (
             <div className="space-y-3">
               <p className="text-[11px] text-zinc-400">
-                Configure up to 2 custom OpenAI-compatible HTTPS endpoints (e.g. Arena API <code className="text-zinc-300">https://api.arena.ai/v1</code>). <code className="text-zinc-300">max_tokens</code> is always sent explicitly.
+                Configure up to 2 custom OpenAI-compatible HTTP/HTTPS endpoints (e.g. Ollama <code className="text-zinc-300">http://localhost:11434/v1</code> or Arena API <code className="text-zinc-300">https://api.arena.ai/v1</code>). <code className="text-zinc-300">max_tokens</code> is always sent explicitly.
               </p>
               {(['custom1', 'custom2'] as const).map((slotId, index) => {
                 const slot = customDraft[slotId];
@@ -326,7 +326,7 @@ export const ConnectionSettingsModal: React.FC<ConnectionSettingsModalProps> = (
                       </div>
                       <div>
                         <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
-                          HTTPS Base URL
+                          HTTP(S) Base URL
                         </label>
                         <input
                           type="url"
@@ -345,7 +345,7 @@ export const ConnectionSettingsModal: React.FC<ConnectionSettingsModalProps> = (
 
                     <div>
                       <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
-                        API Key (Bearer)
+                        API Key (Bearer, optional for local Ollama)
                       </label>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -357,7 +357,7 @@ export const ConnectionSettingsModal: React.FC<ConnectionSettingsModalProps> = (
                               [slotId]: { ...prev[slotId], apiKey: e.target.value },
                             }))
                           }
-                          placeholder="Enter API key..."
+                          placeholder="Enter API key (leave blank for local Ollama)..."
                           autoComplete="off"
                           className="flex-1 px-2.5 py-1.5 rounded-lg bg-black border border-zinc-800 text-xs font-mono text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-cyan-500/60"
                         />

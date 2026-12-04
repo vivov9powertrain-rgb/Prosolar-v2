@@ -20,6 +20,7 @@ import {
 import {
   compareModelIds,
   extractModelCapability,
+  isBlockedMetadataHost,
   isTextOutputModel,
 } from './src/lib/providers';
 
@@ -84,8 +85,8 @@ app.use(express.urlencoded({ limit: '30mb', extended: true }));
 // sets a 7-day HttpOnly cookie; /api/* without it gets 401 JSON.
 // Change PW to rotate the password (change KEY too). No client code changes.
 // ============================================================================
-const PW = 'password';
-const KEY = 'solara-9f496e77ab13'; // random cookie value, moves with PW
+const PW = 'solarauniversa';
+const KEY = 'solara-9f4c2e77ab13'; // random cookie value, moves with PW
 
 app.use((req, res, next) => {
   if (req.path === '/api/unlock' && req.method === 'POST') {
@@ -104,7 +105,7 @@ app.use((req, res, next) => {
   if (String(req.headers.cookie || '').includes('solara_key=' + KEY)) return next();
   if (req.path.startsWith('/api')) return res.status(401).json({ requiresPassword: true });
   res.status(401).type('html').send(
-    '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Solara</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:#09090b;color:#e4e4e7;font-family:system-ui,sans-serif}div{padding:24px;border:1px solid #27272a;border-radius:14px;background:#18181b;width:min(90vw,340px)}input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3f3f46;background:#09090b;color:#fff;font-size:15px}button{margin-top:10px;width:100%;padding:10px;border:0;border-radius:8px;background:#0891b2;color:#fff;font-size:14px;cursor:pointer}p{font-size:12px;color:#71717a}a{color:#22d3ee}</style></head><body><div><b>🔒 password→" password"</b><p>Enter the access password to continue</p><input id="p" type="password" placeholder="password" autofocus><button type="button" onclick="k()">Enter</button><p id="e"></p></div><script>async function k(){var e=document.getElementById("e"),p=document.getElementById("p");e.textContent="";var r=await fetch("/api/unlock",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({password:p.value})});if(!r.ok){e.textContent="Wrong password";return}var h=await fetch("/api/health",{credentials:"same-origin",cache:"no-store"});if(h.ok){location.reload()}else{e.innerHTML="Browser blocked cookies in this embedded preview. <a href=\\""+location.href+"\\" target=\\"_blank\\" rel=\\"noopener noreferrer\\">Open Solara in a new tab</a> to unlock."}}document.getElementById("p").onkeydown=function(x){if(x.key==="Enter")k()}</script></body></html>'
+    '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Solara</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:#09090b;color:#e4e4e7;font-family:system-ui,sans-serif}div{padding:24px;border:1px solid #27272a;border-radius:14px;background:#18181b;width:min(90vw,340px)}input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3f3f46;background:#09090b;color:#fff;font-size:15px}button{margin-top:10px;width:100%;padding:10px;border:0;border-radius:8px;background:#0891b2;color:#fff;font-size:14px;cursor:pointer}p{font-size:12px;color:#71717a}a{color:#22d3ee}</style></head><body><div><b>🔒 This Solara is private</b><p>Enter the access password to continue</p><input id="p" type="password" placeholder="password" autofocus><button type="button" onclick="k()">Enter</button><p id="e"></p></div><script>async function k(){var e=document.getElementById("e"),p=document.getElementById("p");e.textContent="";var r=await fetch("/api/unlock",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({password:p.value})});if(!r.ok){e.textContent="Wrong password";return}var h=await fetch("/api/health",{credentials:"same-origin",cache:"no-store"});if(h.ok){location.reload()}else{e.innerHTML="Browser blocked cookies in this embedded preview. <a href=\\""+location.href+"\\" target=\\"_blank\\" rel=\\"noopener noreferrer\\">Open Solara in a new tab</a> to unlock."}}document.getElementById("p").onkeydown=function(x){if(x.key==="Enter")k()}</script></body></html>'
   );
 });
 
@@ -146,8 +147,17 @@ function canonicalBase(raw: string): string {
   const text = (raw || '').trim();
   if (!text) return '';
   const u = new URL(text);
-  if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password || u.search || u.hash) {
+  if (
+    !['https:', 'http:'].includes(u.protocol) ||
+    u.username ||
+    u.password ||
+    u.search ||
+    u.hash
+  ) {
     throw new Error('Invalid provider base URL.');
+  }
+  if (isBlockedMetadataHost(u.hostname)) {
+    throw new Error('Link-local and cloud metadata hosts are not allowed.');
   }
   const p = u.pathname
     .replace(/\/+$/, '')
@@ -769,8 +779,9 @@ app.post('/api/models', async (req, res) => {
 
   const key = resolveEffectiveKey(providerId, rawApiKey);
   const isPublic = providerId === 'openrouter' || providerId === 'nvidia';
+  const isOptionalKey = isPublic || providerId === 'custom1' || providerId === 'custom2';
 
-  if (!key && !isPublic) {
+  if (!key && !isOptionalKey) {
     return res.status(400).json({ error: 'Enter this provider API key first.' });
   }
 
@@ -1985,7 +1996,7 @@ async function runOpenAIModel(options: {
 
   const url = `${baseUrl}/chat/completions`;
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${apiKey}`,
+    ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     'Content-Type': 'application/json',
     Accept: streaming ? 'text/event-stream' : 'application/json',
     ...(providerId === 'openrouter'
@@ -2418,7 +2429,8 @@ app.post(
     }
 
     const apiKey = resolveEffectiveKey(providerId, rawApiKey);
-    if (!apiKey) {
+    const isCustomProvider = providerId === 'custom1' || providerId === 'custom2';
+    if (!apiKey && !isCustomProvider) {
       return res.status(401).json({ error: `Missing API key for ${providerId}. Add it in Connection Settings.` });
     }
 
@@ -2528,7 +2540,8 @@ app.post(
     }
 
     const apiKey = resolveEffectiveKey(providerId, rawApiKey);
-    if (!apiKey) {
+    const isCustomProvider = providerId === 'custom1' || providerId === 'custom2';
+    if (!apiKey && !isCustomProvider) {
       return res.status(401).json({ error: `Missing API key for ${providerId}.` });
     }
 

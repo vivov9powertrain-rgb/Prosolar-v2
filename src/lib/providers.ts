@@ -54,13 +54,30 @@ export function canonicalOrEmpty(raw: string): string {
   }
 }
 
+export function isBlockedMetadataHost(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  return (
+    h === 'metadata.google.internal' ||
+    h === 'metadata.goog' ||
+    h.endsWith('.metadata.google.internal') ||
+    h === '169.254.169.254' ||
+    h.startsWith('169.254.') ||
+    h === 'fd00:ec2::254' ||
+    h.startsWith('fe80:')
+  );
+}
+
 export function validateCustomBaseUrl(raw: string): string {
   const text = raw.trim();
   if (!text) return '';
   const base = apiBase(text);
   const url = new URL(base);
-  if (url.protocol !== 'https:') {
-    throw new Error('Custom provider base URL must use HTTPS.');
+  if (!['https:', 'http:'].includes(url.protocol)) {
+    throw new Error('Custom provider base URL must use HTTP or HTTPS.');
+  }
+  if (isBlockedMetadataHost(url.hostname)) {
+    throw new Error('Link-local and cloud metadata hosts are not allowed.');
   }
   return base;
 }

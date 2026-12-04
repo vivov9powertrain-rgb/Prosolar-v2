@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Plus, Trash2, MessageSquare, Clock } from 'lucide-react';
+import { X, Plus, Trash2, MessageSquare, Clock, Download } from 'lucide-react';
 import type { ChatSession } from '../types';
 
 interface ChatHistoryDrawerProps {
@@ -10,6 +10,84 @@ interface ChatHistoryDrawerProps {
   onSelectChat: (id: string) => void;
   onDeleteChat: (id: string) => void;
   onNewChat: () => void;
+}
+
+function formatSafeFilename(title: string): string {
+  const slug = (title || 'solara-chat')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return `${slug || 'solara-chat'}.md`;
+}
+
+function exportSessionAsMarkdown(session: ChatSession): void {
+  const lines: string[] = [];
+  const title = session.title?.trim() || 'Untitled Chat';
+  lines.push(`# ${title}`);
+  lines.push('');
+  lines.push(
+    `_Updated: ${new Date(session.updatedAt).toLocaleString()} · ${session.messages.length} messages_`
+  );
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+
+  for (const m of session.messages) {
+    const speaker = m.role === 'user' ? 'You' : 'Assistant';
+    const metaParts: string[] = [];
+    if (m.role !== 'user' && m.modelUsed) metaParts.push(m.modelUsed);
+    if (m.timestamp) metaParts.push(new Date(m.timestamp).toLocaleString());
+    const metaSuffix = metaParts.length > 0 ? ` _(${metaParts.join(' · ')})_` : '';
+
+    lines.push(`## ${speaker}${metaSuffix}`);
+    lines.push('');
+
+    if (m.attachments && m.attachments.length > 0) {
+      const attList = m.attachments
+        .map((a) => `\`${a.name}\` (${Math.max(1, Math.round((a.size || 0) / 1024))} KB)`)
+        .join(', ');
+      lines.push(`> **Attachments:** ${attList}`);
+      lines.push('');
+    }
+
+    if (m.role !== 'user' && m.thought?.trim()) {
+      lines.push('<details>');
+      lines.push('<summary>Thinking Process</summary>');
+      lines.push('');
+      lines.push(m.thought.trim());
+      lines.push('');
+      lines.push('</details>');
+      lines.push('');
+    }
+
+    if (m.text) {
+      lines.push(m.text);
+      lines.push('');
+    }
+
+    if (m.role !== 'user' && m.sources && m.sources.length > 0) {
+      lines.push('**Sources:**');
+      for (const s of m.sources) {
+        lines.push(`- [${s.id}] [${s.title}](${s.url})`);
+      }
+      lines.push('');
+    }
+
+    lines.push('---');
+    lines.push('');
+  }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = formatSafeFilename(title);
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const ChatHistoryDrawer: React.FC<ChatHistoryDrawerProps> = ({
@@ -100,17 +178,32 @@ export const ChatHistoryDrawer: React.FC<ChatHistoryDrawerProps> = ({
                       </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteChat(s.id);
-                    }}
-                    className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0"
-                    title="Delete chat"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        exportSessionAsMarkdown(s);
+                      }}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-cyan-300 hover:bg-cyan-950/40 transition-colors cursor-pointer"
+                      title="Download conversation as Markdown (.md)"
+                      aria-label="Download conversation as Markdown"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteChat(s.id);
+                      }}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      title="Delete chat"
+                      aria-label="Delete chat"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               );
             })

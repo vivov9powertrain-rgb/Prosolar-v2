@@ -87,7 +87,7 @@ import { CanvasPanel } from './components/CanvasPanel';
 const CANVAS_SYSTEM_INSTRUCTION = `
 INTERACTIVE CANVAS MODE ENABLED:
 When the user asks for a 3D scene, animation, simulation, visualization, game, or interactive web UI:
-1. Output ONE complete, self-contained \`\`\`html code block that runs in a browser.
+1. Output ONE complete, self-contained \`\`\`html code block that runs standalone in a browser.
 2. For 3D scenes, use Three.js via ES Module <script type="importmap">:
    "three": "https://esm.sh/three@0.170.0"
    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
@@ -101,6 +101,8 @@ When the user asks for a 3D scene, animation, simulation, visualization, game, o
 4. Generate textures procedurally with HTML <canvas>.
 5. Keep the HUD compact in one corner with a working collapse toggle that doesn't overlap the panel.
 `.trim();
+
+const LONG_PASTE_CHAR_THRESHOLD = 16_000; // ~4k tokens: auto-convert longer pastes into a .txt attachment
 
 function extractLatestCanvasArtifact(
   markdown: string
@@ -589,6 +591,20 @@ export default function App() {
     if (e.clipboardData.files && e.clipboardData.files.length > 0) {
       e.preventDefault();
       processFiles(e.clipboardData.files);
+      return;
+    }
+    const pastedText = e.clipboardData.getData('text/plain');
+    if (pastedText && pastedText.length > LONG_PASTE_CHAR_THRESHOLD) {
+      e.preventDefault();
+      const existingNames = new Set(pendingAttachments.map((a) => a.name));
+      let idx = 1;
+      let fileName = 'pasted-text.txt';
+      while (existingNames.has(fileName)) {
+        idx++;
+        fileName = `pasted-text-${idx}.txt`;
+      }
+      const txtFile = new File([pastedText], fileName, { type: 'text/plain' });
+      void processFiles([txtFile]);
     }
   };
 

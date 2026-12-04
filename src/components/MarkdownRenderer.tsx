@@ -496,7 +496,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       const mathItems: MathItem[] = [];
       let tokenCounter = 0;
 
-      let processed = content.trim();
+      let processed = content.replace(/\r\n?/g, '\n').trim();
 
       // Outer wrapper cleanup: If user quoted a message or wrapped with { ... } or `still didnt fix{ ... }`
       const wrapperMatch = processed.match(/^(?:(?:why\s+is\s+my\s+katex\s+broken[^{]*|still\s+did(?:n'?t)?\s+fix[^{]*)\{|\{)([\s\S]*)\}\s*$/i);
@@ -521,22 +521,113 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         );
       }
 
-      // 1. Double backslash normalization in LaTeX commands often returned by JSON APIs
-      processed = processed.replace(
-        /\\\\(frac|sqrt|times|alpha|beta|gamma|delta|theta|lambda|pi|sigma|omega|text|mathbf|mathrm|ce|pu|left|right|begin|end|sum|int|lim|to|infty|approx|pm|cdot|vec|hat|bar|quad|qquad|Delta|nabla)/g,
-        '\\$1'
-      );
+      const LATEX_DOUBLE_SLASH_REGEX =
+        /\\\\(frac|sqrt|times|alpha|beta|gamma|delta|theta|lambda|pi|sigma|omega|text|mathbf|mathrm|ce|pu|left|right|begin|end|sum|int|lim|to|infty|approx|pm|cdot|vec|hat|bar|quad|qquad|Delta|nabla)/g;
 
-      // 2. Extract markdown math codeblocks ```math ... ``` or ```latex ... ```
-      processed = processed.replace(/```(?:math|latex)\s*([\s\S]*?)```/gi, (_, math) => {
-        const token = `KATEXMATHBLOCK${tokenCounter++}END`;
-        mathItems.push({
-          token,
-          math: math.trim(),
-          isBlock: true,
-        });
-        return token;
-      });
+      // 1 & 2. Extract CommonMark line-anchored fenced code blocks (respecting fence char/length & <think> boundaries)
+      // - ```math / ```latex blocks go straight into mathItems
+      // - All other fenced blocks (including 4+ backticks, ~~~, or streaming unclosed fences) are protected from math regexes
+      const codeBlocks: Array<{ token: string; raw: string }> = [];
+      let codeBlockCounter = 0;
+      {
+        const lines = processed.split('\n');
+        const outLines: string[] = [];
+        let i = 0;
+        let inThoughtDetails = false;
+
+        while (i < lines.length) {
+          const line = lines[i];
+
+          if (
+            line.startsWith('<details class="deepseek-thought-process') ||
+            line.startsWith('<details open class="deepseek-thought-process')
+          ) {
+            inThoughtDetails = true;
+          }
+
+          const openMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+          if (openMatch) {
+            const fence = openMatch[1];
+            const fenceChar = fence[0];
+            const fenceLen = fence.length;
+            const info = openMatch[2] || '';
+
+            // CommonMark: backtick fence info string cannot contain backticks (prevents catching inline ` ``` `)
+            if (fenceChar === '~' || !info.includes('`')) {
+              let j = i + 1;
+              let closed = false;
+              let closedByThoughtEnd = false;
+
+              while (j < lines.length) {
+                const candidate = lines[j];
+                if (
+                  inThoughtDetails &&
+                  candidate.trim() === '</details>' &&
+                  j > i &&
+                  lines[j - 1].trim() === '</div>'
+                ) {
+                  j--; // keep </div> outside the code block
+                  closedByThoughtEnd = true;
+                  break;
+                }
+                const closeMatch = candidate.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
+                if (
+                  closeMatch &&
+                  closeMatch[1][0] === fenceChar &&
+                  closeMatch[1].length >= fenceLen
+                ) {
+                  closed = true;
+                  break;
+                }
+                j++;
+              }
+
+              const langTag = info.trim().toLowerCase().split(/\s+/)[0];
+              if (
+                closed &&
+                fenceChar === '`' &&
+                fenceLen === 3 &&
+                (langTag === 'math' || langTag === 'latex')
+              ) {
+                const token = `KATEXMATHBLOCK${tokenCounter++}END`;
+                mathItems.push({
+                  token,
+                  math: lines
+                    .slice(i + 1, j)
+                    .join('\n')
+                    .replace(LATEX_DOUBLE_SLASH_REGEX, '\\$1')
+                    .trim(),
+                  isBlock: true,
+                });
+                outLines.push(token);
+                i = j + 1;
+                continue;
+              }
+
+              const rawBlock = closedByThoughtEnd
+                ? `${lines.slice(i, j).join('\n')}\n${fenceChar.repeat(fenceLen)}`
+                : (closed ? lines.slice(i, j + 1) : lines.slice(i, j)).join('\n');
+              const token = `SOLCODEBLOCK${codeBlockCounter++}END`;
+              codeBlocks.push({ token, raw: rawBlock });
+              outLines.push(token);
+              i = closed ? j + 1 : j;
+              continue;
+            }
+          }
+
+          if (inThoughtDetails && line.trim() === '</details>') {
+            inThoughtDetails = false;
+          }
+
+          outLines.push(line);
+          i++;
+        }
+
+        processed = outLines.join('\n');
+      }
+
+      // 2b. Double backslash normalization in remaining prose/LaTeX
+      processed = processed.replace(LATEX_DOUBLE_SLASH_REGEX, '\\$1');
 
       // 3. Extract display block math $$...$$
       // Note: Preserve line indentation (${indent}) instead of injecting blank lines so Markdown lists don't break into indented code blocks
@@ -595,8 +686,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         return token;
       });
 
-      // 7. Extract standalone \ce{...} (Chemistry equations)
-      processed = processed.replace(/(?<![\$\\])\\ce\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}/g, (_, chem) => {
+      // 7. Extract standalone \ce{...} (Chemistry equations, backtracking-safe & multiline-capable)
+      processed = processed.replace(/(?<![\$\\])\\ce\{((?:[^{}]|\{[^{}]*\})+)\}/g, (_, chem) => {
         const token = `KATEXMATHINLINE${tokenCounter++}END`;
         mathItems.push({
           token,
@@ -702,6 +793,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         });
         return token;
       });
+
+      // Restore protected fenced code blocks before marked.parse
+      for (const cb of codeBlocks) {
+        processed = processed.split(cb.token).join(cb.raw);
+      }
 
       // 15. Parse standard markdown with marked
       marked.setOptions({
