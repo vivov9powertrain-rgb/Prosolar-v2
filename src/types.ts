@@ -160,8 +160,8 @@ export interface Settings {
 export const HISTORY_LIMIT_STEPS = [5, 10, 15, 20, 25, 30, 35, 40] as const;
 
 export const REQUEST_TIMEOUT_MS = 600_000; // 10 minutes (idle / initial)
-export const ACTIVE_STREAM_TIMEOUT_MS = 1_200_000; // 20 minutes (when actively answering)
-export const ACTIVE_REQUEST_TIMEOUT_MS = ACTIVE_STREAM_TIMEOUT_MS; // 20 minutes alias
+export const ACTIVE_STREAM_TIMEOUT_MS = 1_800_000; // 30 minutes (when actively answering)
+export const ACTIVE_REQUEST_TIMEOUT_MS = ACTIVE_STREAM_TIMEOUT_MS; // 30 minutes alias
 export const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
 
 export const PROVIDERS: ProviderConfig[] = [
