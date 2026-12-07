@@ -21,8 +21,7 @@ prosolar is a stateless, full-stack multi-provider AI chat platform engineered w
 
 Prosolar requires **zero databases, zero server-side user tracking, and zero cloud storage accounts**. All personal configurations—API keys, custom endpoints, drag-and-drop model cascades, learned model reasoning capabilities, system prompts, theme styles, and session histories—are stored strictly within your browser's `localStorage`. (code is right here to check ✔️. 
 
-the current password is "password" 
-
+the code has password auth removed for feasibility but u  can add it 
 host it yourself on render.com  ( choose webservice) 
 
 use copy Public repo ( https://github.com/vivov9powertrain-rgb/Prosolar-v2.git )
@@ -140,6 +139,94 @@ When Prosolar executes a prompt, it applies intelligent error categorization:
 
 ---
 
+## Server block — paste after `express.urlencoded(...)`, before `multer`
+
+```ts
+// ============================================================================
+// 🔒 SOLARA PASSWORD GATE
+// Visitors without the cookie get a tiny password page; correct password
+// sets a 7-day HttpOnly cookie; /api/* without it gets 401 JSON.
+// Change PW to rotate the password (change KEY too). No client code changes.
+// ============================================================================
+const PW = 'password';
+const KEY = 'solara-9f4c2e77ab13'; // random cookie value, moves with PW
+
+app.use((req, res, next) => {
+  if (req.path === '/api/unlock' && req.method === 'POST') {
+    const pw = String((req.body as any || {}).password || '').trim();
+    if (pw === PW) {
+      const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+      const isHttps = req.secure || forwardedProto.includes('https');
+      const cookieAttrs = isHttps
+        ? 'Path=/; Max-Age=604800; HttpOnly; SameSite=None; Secure; Partitioned'
+        : 'Path=/; Max-Age=604800; HttpOnly; SameSite=Lax';
+      res.setHeader('Set-Cookie', `solara_key=${KEY}; ${cookieAttrs}`);
+      return res.json({ ok: true });
+    }
+    return res.status(401).json({ ok: false });
+  }
+  if (String(req.headers.cookie || '').includes('solara_key=' + KEY)) return next();
+  if (req.path.startsWith('/api')) return res.status(401).json({ requiresPassword: true });
+  res.status(401).type('html').send(`<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Locked</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:#0b0b0d;color:#e8e8ea;
+       font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  form{display:flex;gap:10px}
+  input,button{font:inherit;padding:12px 16px;border-radius:12px;
+       border:1px solid #2a2a2e;background:#141417;color:inherit;outline:none}
+  input:focus{border-color:#4a7dff}
+  button{background:#4a7dff;border-color:#4a7dff;color:#fff;cursor:pointer}
+  .err{min-height:1.1em;margin-top:14px;color:#ff6b6b;font-size:13px;text-align:center}
+</style>
+<form id="f">
+  <input id="p" type="password" placeholder="Password"
+         autocomplete="current-password" autofocus>
+  <button>Unlock</button>
+</form>
+<div class="err" id="e"></div>
+<script>
+  const f=document.getElementById('f'),e=document.getElementById('e');
+  f.addEventListener('submit',async ev=>{
+    ev.preventDefault(); e.textContent='';
+    const r=await fetch('/api/unlock',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password:document.getElementById('p').value})});
+    if(r.ok){location.reload();return}
+    e.textContent='Wrong password';
+    f.reset(); document.getElementById('p').focus();
+  });
+</script>`);
+});
+```
+
+Placement reminder: **after** `express.json({ limit: '30mb' })` and `express.urlencoded(...)` (so `req.body` is parsed for `/api/unlock`), and **before** the `multer` config and all route definitions. It's independent of the timeout constants — no interaction with your 10/20/30-minute values.
+
+## Client companion — the dead branch, for when you re-enable it
+
+```ts
+const res = await fetch(url, { /* ... */ });
+if (res.status === 401) {
+  const body = await res.json().catch(() => ({}));
+  if (body?.requiresPassword) {
+    // Non-API GET already serves the password page; just hit it.
+    location.href = '/';
+    return;
+  }
+  throw new Error('Unauthorized');
+}
+```
+
+That's all — a full page reload renders the server-side password screen because any non-`/api` path is gated by the same middleware.
+
+## Two things worth remembering
+
+1. **Rotate `KEY` whenever you rotate `PW`.** The cookie value is compared verbatim — changing only `PW` leaves every existing 7-day cookie working. Generate a new one with `openssl rand -hex 6` and keep the `solara-` prefix for readability.
+2. **`credentials` on cross-origin fetches.** On same-origin, the browser sends the cookie automatically. If you ever front the API from another origin, those `fetch` calls need `credentials: 'include'` — and your current `Access-Control-Allow-Origin: *` won't allow that combination; it would need to echo the origin plus `Access-Control-Allow-Credentials: true`. The `SameSite=None; Secure; Partitioned` branch above is what makes that scenario work when it does.
+---
 ## Audio-Only YouTube Understanding (Gemini)
 
 Prosolar includes specialized, cost-effective YouTube audio comprehension for Gemini models:
